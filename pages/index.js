@@ -2,6 +2,16 @@ import { useState, useRef, useEffect } from 'react';
 import Head from 'next/head';
 import styles from '../styles/Home.module.css';
 
+async function readJson(res) {
+  const raw = await res.text();
+  try {
+    return JSON.parse(raw);
+  } catch {
+    console.error('[chat] /api/chat returned a non-JSON body:', res.status, raw.slice(0, 500));
+    return null;
+  }
+}
+
 export default function Home() {
   const [sources, setSources] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -43,6 +53,7 @@ export default function Home() {
     const userMsg = { role: 'user', content: text };
     const nextMessages = [...messages, userMsg];
     setMessages(nextMessages);
+    const conversation = nextMessages.filter(m => !m.error);
     setInput('');
     setLoading(true);
     setActiveIds(new Set());
@@ -53,13 +64,20 @@ export default function Home() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: nextMessages.map(m => ({ role: m.role, content: m.content })),
+          messages: conversation.map(m => ({ role: m.role, content: m.content })),
           sources,
         }),
       });
-      const data = await res.json();
-      const reply = data.reply || data.error || 'Something went wrong.';
+      const data = await readJson(res);
 
+      if (!res.ok || !data?.reply) {
+        const reason = data?.error || `Request failed with status ${res.status}.`;
+        console.error('[chat] /api/chat failed:', res.status, reason);
+        setMessages(prev => [...prev, { role: 'assistant', content: reason, error: true }]);
+        return;
+      }
+
+      const reply = data.reply;
       const cited = new Set();
       sources.forEach((s, i) => {
         if (reply.toLowerCase().includes(s.title.toLowerCase()) || reply.includes(`Source ${i + 1}`)) {
@@ -68,11 +86,22 @@ export default function Home() {
       });
       setActiveIds(cited);
       setMessages(prev => [...prev, { role: 'assistant', content: reply }]);
-    } catch {
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Network error. Please try again.' }]);
+    } catch (err) {
+      console.error('[chat] could not reach /api/chat:', err);
+      setMessages(prev => [
+        ...prev,
+        { role: 'assistant', content: 'Network error. Please check your connection and try again.', error: true },
+      ]);
     } finally {
       setLoading(false);
     }
+  }
+
+  function retryLast() {
+    const lastUser = [...messages].reverse().find(m => m.role === 'user');
+    if (!lastUser) return;
+    setMessages(prev => prev.filter(m => !m.error));
+    setInput(lastUser.content);
   }
 
   function handleKey(e) {
@@ -166,8 +195,19 @@ export default function Home() {
                 <div className={styles.avatar}>
                   {m.role === 'user' ? 'U' : <i className="ti ti-sparkles" aria-hidden="true" />}
                 </div>
-                <div className={styles.bubble}>
-                  {m.role === 'assistant' ? formatText(m.content) : <p>{m.content}</p>}
+                <div className={`${styles.bubble} ${m.error ? styles.errorBubble : ''}`}>
+                  {m.error ? (
+                    <>
+                      <p>
+                        <i className="ti ti-alert-circle" aria-hidden="true" /> {m.content}
+                      </p>
+                      <button className={styles.retryBtn} onClick={retryLast}>Retry</button>
+                    </>
+                  ) : m.role === 'assistant' ? (
+                    formatText(m.content)
+                  ) : (
+                    <p>{m.content}</p>
+                  )}
                 </div>
               </div>
             ))}
