@@ -35,6 +35,13 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000)
 
+### Tests
+
+```bash
+npm test              # run the unit tests
+npm run test:coverage # run them with a coverage report
+```
+
 ## How it works
 
 - Sources are stored in React state (client-side)
