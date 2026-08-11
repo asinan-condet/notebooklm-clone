@@ -1,6 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import Head from 'next/head';
 import styles from '../styles/Home.module.css';
+import Icon from '../components/Icon';
+import ChatMessage from '../components/ChatMessage';
+import { findCitedSourceIds, sourceLabel, sourcePreview } from '../lib/sources';
 
 export default function Home() {
   const [sources, setSources] = useState([]);
@@ -24,11 +27,15 @@ export default function Home() {
     setShowModal(true);
   }
 
+  function closeModal() {
+    setShowModal(false);
+  }
+
   function addSource() {
     if (!sourceText.trim()) return;
-    const title = sourceTitle.trim() || `Source ${sources.length + 1}`;
+    const title = sourceTitle.trim() || sourceLabel(sources.length);
     setSources(prev => [...prev, { id: Date.now().toString(), title, text: sourceText.trim() }]);
-    setShowModal(false);
+    closeModal();
   }
 
   function deleteSource(id) {
@@ -60,13 +67,7 @@ export default function Home() {
       const data = await res.json();
       const reply = data.reply || data.error || 'Something went wrong.';
 
-      const cited = new Set();
-      sources.forEach((s, i) => {
-        if (reply.toLowerCase().includes(s.title.toLowerCase()) || reply.includes(`Source ${i + 1}`)) {
-          cited.add(s.id);
-        }
-      });
-      setActiveIds(cited);
+      setActiveIds(findCitedSourceIds(sources, reply));
       setMessages(prev => [...prev, { role: 'assistant', content: reply }]);
     } catch {
       setMessages(prev => [...prev, { role: 'assistant', content: 'Network error. Please try again.' }]);
@@ -84,13 +85,6 @@ export default function Home() {
     e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
   }
 
-  function formatText(text) {
-    return text.split('\n\n').filter(Boolean).map((p, i) => {
-      const html = p.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>');
-      return <p key={i} dangerouslySetInnerHTML={{ __html: html }} />;
-    });
-  }
-
   return (
     <>
       <Head>
@@ -105,7 +99,7 @@ export default function Home() {
         <aside className={styles.sidebar}>
           <div className={styles.sidebarHeader}>
             <div className={styles.logo}>
-              <i className="ti ti-notebook" aria-hidden="true" />
+              <Icon name="notebook" />
               <span>Notebook AI</span>
             </div>
           </div>
@@ -121,21 +115,21 @@ export default function Home() {
             {sources.map(s => (
               <div key={s.id} className={`${styles.sourceCard} ${activeIds.has(s.id) ? styles.activeCard : ''}`}>
                 <div className={styles.sourceIcon}>
-                  <i className="ti ti-file-text" aria-hidden="true" />
+                  <Icon name="file-text" />
                 </div>
                 <div className={styles.sourceInfo}>
                   <p className={styles.sourceTitle}>{s.title}</p>
-                  <p className={styles.sourcePreview}>{s.text.slice(0, 80)}{s.text.length > 80 ? '…' : ''}</p>
+                  <p className={styles.sourcePreview}>{sourcePreview(s.text)}</p>
                 </div>
                 <button className={styles.deleteBtn} onClick={() => deleteSource(s.id)} aria-label="Remove source">
-                  <i className="ti ti-x" aria-hidden="true" />
+                  <Icon name="x" />
                 </button>
               </div>
             ))}
           </div>
 
           <button className={styles.addSourceBtn} onClick={openModal}>
-            <i className="ti ti-plus" aria-hidden="true" />
+            <Icon name="plus" />
             Add source
           </button>
         </aside>
@@ -150,44 +144,34 @@ export default function Home() {
           <div className={styles.messages}>
             {messages.length === 0 && (
               <div className={styles.emptyState}>
-                <i className="ti ti-message-dots" aria-hidden="true" />
+                <Icon name="message-dots" />
                 <h2>Ask about your sources</h2>
                 <p>Add sources on the left, then ask anything. Claude answers based only on what you've added.</p>
                 {sources.length === 0 && (
                   <button className={styles.emptyAddBtn} onClick={openModal}>
-                    <i className="ti ti-plus" aria-hidden="true" /> Add your first source
+                    <Icon name="plus" /> Add your first source
                   </button>
                 )}
               </div>
             )}
 
             {messages.map((m, i) => (
-              <div key={i} className={`${styles.msg} ${m.role === 'user' ? styles.userMsg : styles.assistantMsg}`}>
-                <div className={styles.avatar}>
-                  {m.role === 'user' ? 'U' : <i className="ti ti-sparkles" aria-hidden="true" />}
-                </div>
-                <div className={styles.bubble}>
-                  {m.role === 'assistant' ? formatText(m.content) : <p>{m.content}</p>}
-                </div>
-              </div>
+              <ChatMessage key={i} role={m.role} content={m.content} />
             ))}
 
             {loading && (
-              <div className={`${styles.msg} ${styles.assistantMsg}`}>
-                <div className={styles.avatar}><i className="ti ti-sparkles" aria-hidden="true" /></div>
-                <div className={styles.bubble}>
-                  <div className={styles.typing}>
-                    <span /><span /><span />
-                  </div>
+              <ChatMessage role="assistant">
+                <div className={styles.typing}>
+                  <span /><span /><span />
                 </div>
-              </div>
+              </ChatMessage>
             )}
             <div ref={messagesEndRef} />
           </div>
 
           {sources.length === 0 && messages.length > 0 && (
             <div className={styles.warning}>
-              <i className="ti ti-alert-triangle" aria-hidden="true" /> Add at least one source before chatting.
+              <Icon name="alert-triangle" /> Add at least one source before chatting.
             </div>
           )}
 
@@ -208,7 +192,7 @@ export default function Home() {
               onClick={sendMessage}
               disabled={loading || !input.trim() || sources.length === 0}
             >
-              <i className="ti ti-send" aria-hidden="true" />
+              <Icon name="send" />
             </button>
           </div>
         </main>
@@ -216,12 +200,12 @@ export default function Home() {
 
       {/* Add Source Modal */}
       {showModal && (
-        <div className={styles.overlay} onClick={() => setShowModal(false)}>
+        <div className={styles.overlay} onClick={closeModal}>
           <div className={styles.modal} onClick={e => e.stopPropagation()}>
             <div className={styles.modalHeader}>
               <h2>Add a source</h2>
-              <button className={styles.closeBtn} onClick={() => setShowModal(false)} aria-label="Close">
-                <i className="ti ti-x" aria-hidden="true" />
+              <button className={styles.closeBtn} onClick={closeModal} aria-label="Close">
+                <Icon name="x" />
               </button>
             </div>
             <input
@@ -242,7 +226,7 @@ export default function Home() {
             />
             <p className={styles.charCount}>{sourceText.length.toLocaleString()} characters</p>
             <div className={styles.modalActions}>
-              <button className={styles.cancelBtn} onClick={() => setShowModal(false)}>Cancel</button>
+              <button className={styles.cancelBtn} onClick={closeModal}>Cancel</button>
               <button className={styles.confirmBtn} onClick={addSource} disabled={sourceText.trim().length < 10}>
                 Add source
               </button>

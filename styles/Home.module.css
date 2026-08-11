@@ -2,7 +2,7 @@
   display: flex;
   height: 100vh;
   overflow: hidden;
-  background: #f5f4f0;
+  background: var(--page);
 }
 
 /* Sidebar */
@@ -31,7 +31,7 @@
 
 .logo i {
   font-size: 18px;
-  color: #34d399;
+  color: var(--accent-light);
 }
 
 .sidebarSection {
@@ -47,13 +47,10 @@
 }
 
 .sourcesList {
-  flex: 1;
-  overflow-y: auto;
+  composes: scrollArea from './shared.module.css';
   padding: 6px 10px;
 }
 
-.sourcesList::-webkit-scrollbar { width: 4px; }
-.sourcesList::-webkit-scrollbar-track { background: transparent; }
 .sourcesList::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
 
 .noSources {
@@ -79,7 +76,7 @@
 }
 
 .activeCard {
-  border-color: #34d399 !important;
+  border-color: var(--accent-light) !important;
   background: rgba(52, 211, 153, 0.08) !important;
 }
 
@@ -90,7 +87,7 @@
   flex-shrink: 0;
 }
 
-.activeCard .sourceIcon { color: #34d399; }
+.activeCard .sourceIcon { color: var(--accent-light); }
 
 .sourceInfo { flex: 1; min-width: 0; padding-right: 18px; }
 
@@ -111,19 +108,12 @@
 }
 
 .deleteBtn {
+  composes: iconButton from './shared.module.css';
   position: absolute;
   top: 8px;
   right: 8px;
-  background: none;
-  border: none;
-  cursor: pointer;
   color: rgba(255,255,255,0.2);
-  padding: 2px;
-  border-radius: 4px;
   font-size: 12px;
-  display: flex;
-  align-items: center;
-  line-height: 1;
 }
 
 .deleteBtn:hover { color: #f87171; }
@@ -144,8 +134,8 @@
 }
 
 .addSourceBtn:hover {
-  border-color: #34d399;
-  color: #34d399;
+  border-color: var(--accent-light);
+  color: var(--accent-light);
 }
 
 /* Chat area */
@@ -154,27 +144,27 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: #fafaf8;
+  background: var(--canvas);
 }
 
 .chatHeader {
   padding: 16px 24px;
-  border-bottom: 0.5px solid #e5e4e0;
+  border-bottom: 0.5px solid var(--border);
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .chatTitle {
   font-size: 15px;
   font-weight: 500;
-  color: #1a1a1a;
+  color: var(--text);
 }
 
 .badge {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-muted);
   background: #f3f4f6;
   border: 0.5px solid #e5e7eb;
   padding: 3px 10px;
@@ -182,16 +172,14 @@
 }
 
 .messages {
-  flex: 1;
-  overflow-y: auto;
+  composes: scrollArea from './shared.module.css';
   padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.messages::-webkit-scrollbar { width: 4px; }
-.messages::-webkit-scrollbar-thumb { background: #e5e4e0; border-radius: 4px; }
+.messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 
 .emptyState {
   flex: 1;
@@ -202,7 +190,7 @@
   gap: 12px;
   text-align: center;
   padding: 40px 32px;
-  color: #9ca3af;
+  color: var(--text-subtle);
 }
 
 .emptyState i { font-size: 40px; color: #d1d5db; }
@@ -210,21 +198,10 @@
 .emptyState p { font-size: 14px; line-height: 1.6; max-width: 340px; }
 
 .emptyAddBtn {
+  composes: primaryButton from './shared.module.css';
   margin-top: 8px;
   padding: 10px 20px;
-  background: #059669;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
-
-.emptyAddBtn:hover { background: #047857; }
 
 .msg {
   display: flex;
@@ -246,8 +223,8 @@
   font-weight: 600;
 }
 
-.userMsg .avatar { background: #059669; color: #fff; }
-.assistantMsg .avatar { background: #f3f4f6; border: 0.5px solid #e5e7eb; color: #6b7280; font-size: 14px; }
+.userMsg .avatar { background: var(--accent); color: #fff; }
+.assistantMsg .avatar { background: #f3f4f6; border: 0.5px solid #e5e7eb; color: var(--text-muted); font-size: 14px; }
 
 .bubble {
   padding: 11px 15px;
@@ -258,15 +235,15 @@
 }
 
 .userMsg .bubble {
-  background: #059669;
+  background: var(--accent);
   color: #fff;
   border-bottom-right-radius: 3px;
 }
 
 .assistantMsg .bubble {
-  background: #fff;
-  color: #1a1a1a;
-  border: 0.5px solid #e5e4e0;
+  background: var(--surface);
+  color: var(--text);
+  border: 0.5px solid var(--border);
   border-bottom-left-radius: 3px;
 }
 
@@ -292,7 +269,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #9ca3af;
+  background: var(--text-subtle);
   animation: bounce 1.2s infinite;
   display: block;
 }
@@ -318,51 +295,32 @@
 
 .inputArea {
   padding: 14px 20px;
-  border-top: 0.5px solid #e5e4e0;
+  border-top: 0.5px solid var(--border);
   display: flex;
   gap: 10px;
   align-items: flex-end;
-  background: #fff;
+  background: var(--surface);
 }
 
 .inputBox {
+  composes: field from './shared.module.css';
   flex: 1;
   resize: none;
-  border: 0.5px solid #d1d5db;
   border-radius: 10px;
   padding: 10px 14px;
-  font-size: 14px;
-  font-family: inherit;
-  line-height: 1.5;
-  background: #fafaf8;
-  color: #1a1a1a;
   min-height: 42px;
   max-height: 120px;
   overflow-y: auto;
-  transition: border-color 0.15s;
 }
-
-.inputBox:focus { outline: none; border-color: #059669; }
-.inputBox:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .sendBtn {
+  composes: primaryButton from './shared.module.css';
   width: 42px;
   height: 42px;
-  background: #059669;
-  color: #fff;
-  border: none;
   border-radius: 10px;
-  cursor: pointer;
   font-size: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
-  transition: background 0.15s;
 }
-
-.sendBtn:hover:not(:disabled) { background: #047857; }
-.sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* Modal */
 .overlay {
@@ -377,9 +335,9 @@
 }
 
 .modal {
-  background: #fff;
+  background: var(--surface);
   border-radius: 14px;
-  border: 0.5px solid #e5e4e0;
+  border: 0.5px solid var(--border);
   padding: 24px;
   width: 100%;
   max-width: 500px;
@@ -394,66 +352,47 @@
   justify-content: space-between;
 }
 
-.modalHeader h2 { font-size: 16px; font-weight: 500; color: #1a1a1a; }
+.modalHeader h2 { font-size: 16px; font-weight: 500; color: var(--text); }
 
 .closeBtn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #9ca3af;
+  composes: iconButton from './shared.module.css';
+  color: var(--text-subtle);
   font-size: 18px;
-  display: flex;
-  align-items: center;
-  padding: 2px;
-  border-radius: 4px;
 }
 
 .closeBtn:hover { color: #374151; }
 
-.modalInput, .modalTextarea {
+.modalInput {
+  composes: field from './shared.module.css';
   width: 100%;
-  padding: 10px 13px;
-  border: 0.5px solid #d1d5db;
-  border-radius: 8px;
-  font-size: 14px;
-  font-family: inherit;
-  background: #fafaf8;
-  color: #1a1a1a;
-  transition: border-color 0.15s;
 }
 
-.modalInput:focus, .modalTextarea:focus { outline: none; border-color: #059669; }
-.modalTextarea { resize: vertical; line-height: 1.5; }
+.modalTextarea {
+  composes: field from './shared.module.css';
+  width: 100%;
+  resize: vertical;
+}
 
-.charCount { font-size: 11px; color: #9ca3af; text-align: right; margin-top: -8px; }
+.charCount { font-size: 11px; color: var(--text-subtle); text-align: right; margin-top: -8px; }
 
 .modalActions { display: flex; gap: 8px; justify-content: flex-end; }
 
 .cancelBtn {
   padding: 9px 18px;
-  border: 0.5px solid #d1d5db;
+  border: 0.5px solid var(--border-strong);
   border-radius: 8px;
   background: none;
   font-size: 14px;
-  color: #6b7280;
+  color: var(--text-muted);
   cursor: pointer;
 }
 
 .cancelBtn:hover { background: #f9fafb; }
 
 .confirmBtn {
+  composes: primaryButton from './shared.module.css';
   padding: 9px 18px;
-  background: #059669;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
 }
-
-.confirmBtn:hover:not(:disabled) { background: #047857; }
-.confirmBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 @media (max-width: 640px) {
   .sidebar { width: 220px; min-width: 220px; }

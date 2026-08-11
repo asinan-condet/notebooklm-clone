@@ -1,12 +1,12 @@
+import { buildSourcesContext } from '../../lib/sources';
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
 
   const { messages, sources } = req.body;
   if (!messages || !sources) return res.status(400).json({ error: 'Missing fields' });
 
-  const sourcesContext = sources
-    .map((s, i) => `[Source ${i + 1}: ${s.title}]\n${s.text}`)
-    .join('\n\n---\n\n');
+  const sourcesContext = buildSourcesContext(sources);
 
   const systemPrompt = `You are a helpful notebook assistant. Answer questions based ONLY on the provided sources below. If the answer isn't in the sources, say so clearly. When referencing information, mention which source it comes from.
 
