@@ -281,6 +281,26 @@
   font-family: 'SF Mono', 'Fira Code', monospace;
 }
 
+.assistantMsg .errorBubble {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.retryBtn {
+  margin-top: 8px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #991b1b;
+  background: #fff;
+  border: 0.5px solid #fecaca;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.retryBtn:hover { background: #fee2e2; }
+
 .typing {
   display: flex;
   gap: 5px;
