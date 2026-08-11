@@ -84,11 +84,28 @@ export default function Home() {
     e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
   }
 
+  function renderInline(paragraph) {
+    const parts = [];
+    const pattern = /\*\*(.+?)\*\*|`(.+?)`/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = pattern.exec(paragraph)) !== null) {
+      if (match.index > lastIndex) parts.push(paragraph.slice(lastIndex, match.index));
+      if (match[1] !== undefined) {
+        parts.push(<strong key={parts.length}>{match[1]}</strong>);
+      } else {
+        parts.push(<code key={parts.length}>{match[2]}</code>);
+      }
+      lastIndex = pattern.lastIndex;
+    }
+    if (lastIndex < paragraph.length) parts.push(paragraph.slice(lastIndex));
+
+    return parts;
+  }
+
   function formatText(text) {
-    return text.split('\n\n').filter(Boolean).map((p, i) => {
-      const html = p.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>');
-      return <p key={i} dangerouslySetInnerHTML={{ __html: html }} />;
-    });
+    return text.split('\n\n').filter(Boolean).map((p, i) => <p key={i}>{renderInline(p)}</p>);
   }
 
   return (
