@@ -38,6 +38,10 @@ describe('POST /api/chat', () => {
   afterEach(() => {
     jest.resetAllMocks();
     delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.AI_API_KEY;
+    delete process.env.AI_BASE_URL;
+    delete process.env.AI_API_FORMAT;
+    delete process.env.AI_MODEL;
   });
 
   it('rejects non-POST methods with 405', async () => {
@@ -151,6 +155,69 @@ describe('POST /api/chat', () => {
 
     expect(res.statusCode).toBe(500);
     expect(res.body).toEqual({ error: 'Server error' });
+  });
+
+  describe('provider configuration', () => {
+    it('routes to a custom base url, trimming trailing slashes', async () => {
+      process.env.AI_BASE_URL = 'http://127.0.0.1:20128/';
+      global.fetch.mockResolvedValue(
+        anthropicResponse({ json: { content: [{ text: 'routed' }] } })
+      );
+      const res = mockRes();
+      await handler({ method: 'POST', body: { messages, sources } }, res);
+
+      expect(global.fetch.mock.calls[0][0]).toBe('http://127.0.0.1:20128/v1/messages');
+      expect(res.body).toEqual({ reply: 'routed' });
+    });
+
+    it('uses AI_MODEL and AI_API_KEY when set', async () => {
+      process.env.AI_MODEL = 'glm-5';
+      process.env.AI_API_KEY = 'router-key';
+      global.fetch.mockResolvedValue(
+        anthropicResponse({ json: { content: [{ text: 'ok' }] } })
+      );
+      const res = mockRes();
+      await handler({ method: 'POST', body: { messages, sources } }, res);
+
+      const [, init] = global.fetch.mock.calls[0];
+      expect(init.headers['x-api-key']).toBe('router-key');
+      expect(JSON.parse(init.body).model).toBe('glm-5');
+    });
+
+    it('sends an OpenAI-shaped request when AI_API_FORMAT=openai', async () => {
+      process.env.AI_API_FORMAT = 'openai';
+      process.env.AI_BASE_URL = 'http://127.0.0.1:20128';
+      process.env.AI_API_KEY = 'router-key';
+      global.fetch.mockResolvedValue(
+        anthropicResponse({
+          json: { choices: [{ message: { content: 'openai reply' } }] },
+        })
+      );
+      const res = mockRes();
+      await handler({ method: 'POST', body: { messages, sources } }, res);
+
+      const [url, init] = global.fetch.mock.calls[0];
+      expect(url).toBe('http://127.0.0.1:20128/v1/chat/completions');
+      expect(init.headers.Authorization).toBe('Bearer router-key');
+      expect(init.headers['anthropic-version']).toBeUndefined();
+
+      const payload = JSON.parse(init.body);
+      expect(payload.system).toBeUndefined();
+      expect(payload.messages[0].role).toBe('system');
+      expect(payload.messages[0].content).toContain('[Source 1: Chapter 1]');
+      expect(payload.messages.slice(1)).toEqual(messages);
+      expect(res.body).toEqual({ reply: 'openai reply' });
+    });
+
+    it('replies with an empty string when an OpenAI response has no choices', async () => {
+      process.env.AI_API_FORMAT = 'openai';
+      global.fetch.mockResolvedValue(anthropicResponse({ json: {} }));
+      const res = mockRes();
+      await handler({ method: 'POST', body: { messages, sources } }, res);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body).toEqual({ reply: '' });
+    });
   });
 
   it('accepts an empty sources array and sends an empty source context', async () => {
